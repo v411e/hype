@@ -7,6 +7,9 @@ from mastodon import Mastodon
 
 from .config import Config
 
+# Mastodon's default limit for the profile bio
+DEFAULT_MAX_NOTE_LENGTH = 500
+
 
 class Hype:
     def __init__(self, config: Config) -> None:
@@ -28,16 +31,51 @@ class Hype:
 
     def update_profile(self):
         self.log.info("Update bot profile")
-        subscribed_instances_list = "\n".join(
-            [f"- {instance}" for instance in self.config.subscribed_instances]
+        note = self.build_profile_note(
+            self.config.profile_prefix,
+            [str(instance) for instance in self.config.subscribed_instances],
+            self.max_note_length(),
         )
-        note = f"""{self.config.profile_prefix}
-        {subscribed_instances_list}
-        """
         fields = [(key, value) for key, value in self.config.fields.items()]
-        self.client.account_update_credentials(
-            note=note, bot=True, discoverable=True, fields=fields
-        )
+        # A failed profile update must not stop the bot from boosting
+        try:
+            account = self.client.account_update_credentials(
+                note=note, bot=True, discoverable=True, fields=fields
+            )
+        except Exception as e:
+            self.log.error(f"Could not update bot profile - {e}")
+            return
+        if note and not account.get("note"):
+            self.log.warning(
+                "Profile was updated but the server returned an empty bio"
+            )
+        else:
+            self.log.info(f"Bot profile updated ({len(note)} characters in bio)")
+
+    def max_note_length(self) -> int:
+        # Servers reject a bio that is longer than their configured limit
+        try:
+            return int(
+                self.client.instance_v2()["configuration"]["accounts"][
+                    "max_note_length"
+                ]
+            )
+        except Exception:
+            return DEFAULT_MAX_NOTE_LENGTH
+
+    @staticmethod
+    def build_profile_note(prefix: str, instances: list, max_length: int) -> str:
+        lines = [prefix.strip()] if prefix and prefix.strip() else []
+        for index, instance in enumerate(instances):
+            remaining = len(instances) - index - 1
+            suffix = f"… and {remaining} more" if remaining else ""
+            candidate = lines + [f"- {instance}"] + ([suffix] if suffix else [])
+            if len("\n".join(candidate)) > max_length:
+                # Does not fit: say how many instances were left out instead
+                lines.append(f"… and {remaining + 1} more")
+                break
+            lines.append(f"- {instance}")
+        return "\n".join(lines)[:max_length]
 
     def boost(self):
         self.log.info("Run boost")
