@@ -68,6 +68,13 @@ subscribed_instances:
   mastodon.social:
     limit: 5
 
+# Boost the latest public posts of specific accounts. Replies and the
+# account's own boosts are skipped. limit is the number of most recent
+# posts to look at on every run (default 5, max 20)
+subscribed_accounts:
+  "user@example.social":
+    limit: 5
+
 # Filter posts from specific instances
 filtered_instances:
   - example.com
@@ -76,6 +83,7 @@ filtered_instances:
 ## Features
 
 - Boost trending posts from other Mastodon instances
+- Boost the latest posts of specific accounts (`subscribed_accounts`)
 - Skip posts with media (images, GIFs, video, audio) that have no alt text (`ignore_no_alt_txt`, on by default)
 - Update bot profile with list of subscribed instances
 

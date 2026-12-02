@@ -79,6 +79,10 @@ class Hype:
 
     def boost(self):
         self.log.info("Run boost")
+        self.boost_trending()
+        self.boost_accounts()
+
+    def boost_trending(self):
         for instance in self.config.subscribed_instances:
             try:
                 # Create mastodon API client
@@ -87,45 +91,72 @@ class Hype:
                 trending_statuses = mastodon_client.trending_statuses()[
                     : instance.limit
                 ]
-                counter = 0
-                for trending_status in trending_statuses:
-                    counter += 1
-                    # Get snowflake-id of status on the instance where the status will be boosted  # noqa: E501
-                    status = self.client.search_v2(
-                        trending_status["uri"], result_type="statuses"
-                    )["statuses"]
-                    if len(status) > 0:
-                        status = status[0]
-                        # check if post comes from a filtered instance
-                        source_account = status["account"]["acct"].split("@")
-                        server = source_account[-1]
-                        filtered = server in self.config.filtered_instances
-                        already_boosted = status["reblogged"]
-                        missing_alt_text = (
-                            self.config.ignore_no_alt_txt
-                            and self.has_media_without_alt_text(status)
-                        )
-                        # Boost if not already boosted
-                        if already_boosted:
-                            action = "ignore (already boosted)"
-                        elif filtered:
-                            action = "ignore (filtered instance)"
-                        elif missing_alt_text:
-                            action = "ignore (media without alt text)"
-                        else:
-                            self.client.status_reblog(status)
-                            action = "boost"
-                        self.log.info(
-                            f"{instance.name}: {counter}/{len(trending_statuses)} {action}"
-                        )
-                    else:
-                        self.log.warning(
-                            f"{instance.name}: {counter}/{len(trending_statuses)} could not find post by id"
-                        )
+                if not trending_statuses:
+                    self.log.info(f"{instance.name}: no trending posts")
+                self.boost_statuses(instance.name, trending_statuses)
             except Exception as e:
                 self.log.error(
                     f"{instance.name}: Could not fetch instance. Sorry. - {e}"
                 )
+
+    def boost_accounts(self):
+        for account in self.config.subscribed_accounts:
+            try:
+                # Ask the account's home instance, it has the complete timeline
+                mastodon_client = self.init_client(account.instance)
+                remote_account = mastodon_client.account_lookup(account.username)
+                statuses = mastodon_client.account_statuses(
+                    remote_account["id"],
+                    exclude_replies=True,
+                    exclude_reblogs=True,
+                    limit=account.limit,
+                )
+                # Only boost what the author posted publicly
+                statuses = [
+                    status for status in statuses if status["visibility"] == "public"
+                ]
+                if not statuses:
+                    self.log.info(f"{account.handle}: no recent public posts")
+                # Oldest first, so boosts appear in the order they were posted
+                self.boost_statuses(account.handle, list(reversed(statuses)))
+            except Exception as e:
+                self.log.error(
+                    f"{account.handle}: Could not fetch account. Sorry. - {e}"
+                )
+
+    def boost_statuses(self, source: str, remote_statuses: list):
+        counter = 0
+        for remote_status in remote_statuses:
+            counter += 1
+            progress = f"{source}: {counter}/{len(remote_statuses)}"
+            # Get snowflake-id of status on the instance where the status will be boosted  # noqa: E501
+            status = self.client.search_v2(
+                remote_status["uri"], result_type="statuses"
+            )["statuses"]
+            if len(status) > 0:
+                status = status[0]
+                # check if post comes from a filtered instance
+                source_account = status["account"]["acct"].split("@")
+                server = source_account[-1]
+                filtered = server in self.config.filtered_instances
+                already_boosted = status["reblogged"]
+                missing_alt_text = (
+                    self.config.ignore_no_alt_txt
+                    and self.has_media_without_alt_text(status)
+                )
+                # Boost if not already boosted
+                if already_boosted:
+                    action = "ignore (already boosted)"
+                elif filtered:
+                    action = "ignore (filtered instance)"
+                elif missing_alt_text:
+                    action = "ignore (media without alt text)"
+                else:
+                    self.client.status_reblog(status)
+                    action = "boost"
+                self.log.info(f"{progress} {action}")
+            else:
+                self.log.warning(f"{progress} could not find post by id")
 
     @staticmethod
     def has_media_without_alt_text(status) -> bool:

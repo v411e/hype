@@ -22,6 +22,13 @@ subscribed_instances:
   mastodon.social:
     limit: 5
 
+# Boost the latest public posts of specific accounts. Replies and the
+# account's own boosts are skipped. limit is the number of most recent
+# posts to look at on every run (default 5, max 20)
+# subscribed_accounts:
+#   "user@example.social":
+#     limit: 5
+
 # Posts originating from filtered instances will never be reposted.
 # The filter checks for the instance of the original posting account, not the
 # server that marked it as a popular post.

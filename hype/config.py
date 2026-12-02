@@ -28,11 +28,36 @@ class Instance:
         return f"{self.name} (top {self.limit})"
 
 
+class Account:
+    username: str
+    instance: str
+    limit: int
+
+    def __init__(self, handle: str, limit: int = 5) -> None:
+        # Accepts "user@example.social" as well as "@user@example.social"
+        username, _, instance = str(handle).strip().lstrip("@").partition("@")
+        if not username or not instance:
+            raise ConfigException(
+                f"Subscribed account '{handle}' must look like user@example.social"
+            )
+        self.username = username
+        self.instance = instance.lower()
+        self.limit = limit if isinstance(limit, int) and 0 < limit <= 20 else 5
+
+    @property
+    def handle(self) -> str:
+        return f"{self.username}@{self.instance}"
+
+    def __repr__(self) -> str:
+        return f"@{self.handle} (latest {self.limit})"
+
+
 class Config:
     bot_account: BotAccount
     interval: int = 60  # minutes
     log_level: str = "INFO"
     subscribed_instances: List = []
+    subscribed_accounts: List = []
     filtered_instances: List = []
     profile_prefix: str = ""
     fields: dict = {}
@@ -98,6 +123,18 @@ class Config:
                     if config.get("subscribed_instances")
                     else []
                 )
+
+                # Either a list of handles or a mapping of handle -> {limit: n}
+                accounts = config.get("subscribed_accounts") or []
+                if isinstance(accounts, dict):
+                    self.subscribed_accounts = [
+                        Account(handle, (props or {}).get("limit", 5))
+                        for handle, props in accounts.items()
+                    ]
+                else:
+                    self.subscribed_accounts = [
+                        Account(handle) for handle in accounts
+                    ]
 
                 self.filtered_instances = (
                     [
