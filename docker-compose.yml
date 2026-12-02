@@ -1,8 +1,11 @@
-version: "3"
 services:
   hype:
-    # build:
-    #   context: .
-    image: valentinriess/hype:latest
+    build:
+      context: .
+    restart: unless-stopped
     volumes:
-      - ./config:/app/config
+      - ./config:/app/config:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

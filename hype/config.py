@@ -13,7 +13,7 @@ class BotAccount:
         self.access_token = access_token
 
     def __repr__(self) -> str:
-        return f"server: {self.server}, access_token: {self.access_token}"
+        return f"server: {self.server}, access_token: <redacted>"
 
 
 class Instance:
@@ -36,6 +36,8 @@ class Config:
     filtered_instances: List = []
     profile_prefix: str = ""
     fields: dict = {}
+    # Skip posts that have media (image, video, audio) without alt text
+    ignore_no_alt_txt: bool = True
 
     def __init__(self):
         # auth file containing login info
@@ -45,7 +47,7 @@ class Config:
 
         # only load auth info
         with open(auth, "r") as configfile:
-            config = yaml.load(configfile, Loader=yaml.Loader)
+            config = yaml.safe_load(configfile)
             logging.getLogger("Config").debug("Loading auth info")
             if (
                 config
@@ -58,11 +60,10 @@ class Config:
                     access_token=config["bot_account"]["access_token"],
                 )
             else:
-                logging.getLogger("Config").error(config)
                 raise ConfigException("Bot account config is incomplete or missing.")
 
         with open(conf, "r") as configfile:
-            config = yaml.load(configfile, Loader=yaml.Loader)
+            config = yaml.safe_load(configfile)
             logging.getLogger("Config").debug("Loading settings")
             if config:
                 self.interval = (
@@ -77,6 +78,11 @@ class Config:
                     if config.get("profile_prefix")
                     else self.profile_prefix
                 )
+
+                # Explicit None check so that `false` is not mistaken for "unset"
+                for key in ("ignore_no_alt_txt", "IGNORE_NO_ALT_TXT"):
+                    if config.get(key) is not None:
+                        self.ignore_no_alt_txt = bool(config[key])
 
                 self.fields = (
                     {name: value for name, value in config["fields"].items()}

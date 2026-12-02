@@ -62,12 +62,23 @@ class Hype:
                         source_account = status["account"]["acct"].split("@")
                         server = source_account[-1]
                         filtered = server in self.config.filtered_instances
-                        # Boost if not already boosted
                         already_boosted = status["reblogged"]
-                        if not already_boosted and not filtered:
+                        missing_alt_text = (
+                            self.config.ignore_no_alt_txt
+                            and self.has_media_without_alt_text(status)
+                        )
+                        # Boost if not already boosted
+                        if already_boosted:
+                            action = "ignore (already boosted)"
+                        elif filtered:
+                            action = "ignore (filtered instance)"
+                        elif missing_alt_text:
+                            action = "ignore (media without alt text)"
+                        else:
                             self.client.status_reblog(status)
+                            action = "boost"
                         self.log.info(
-                            f"{instance.name}: {counter}/{len(trending_statuses)} {'ignore' if (already_boosted or filtered)  else 'boost'}"
+                            f"{instance.name}: {counter}/{len(trending_statuses)} {action}"
                         )
                     else:
                         self.log.warning(
@@ -77,6 +88,14 @@ class Hype:
                 self.log.error(
                     f"{instance.name}: Could not fetch instance. Sorry. - {e}"
                 )
+
+    @staticmethod
+    def has_media_without_alt_text(status) -> bool:
+        for media in status.get("media_attachments") or []:
+            description = media.get("description")
+            if not description or not description.strip():
+                return True
+        return False
 
     def start(self):
         self.boost()
