@@ -36,6 +36,8 @@ class Config:
     filtered_instances: List = []
     profile_prefix: str = ""
     fields: dict = {}
+    # Skip posts that have media (image, video, audio) without alt text
+    ignore_no_alt_txt: bool = True
 
     def __init__(self):
         # auth file containing login info
@@ -77,6 +79,11 @@ class Config:
                     if config.get("profile_prefix")
                     else self.profile_prefix
                 )
+
+                # Explicit None check so that `false` is not mistaken for "unset"
+                for key in ("ignore_no_alt_txt", "IGNORE_NO_ALT_TXT"):
+                    if config.get(key) is not None:
+                        self.ignore_no_alt_txt = bool(config[key])
 
                 self.fields = (
                     {name: value for name, value in config["fields"].items()}

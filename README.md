@@ -48,6 +48,10 @@ fields:
   code: https://github.com/v411e/hype
   operator: "YOUR HANDLE HERE"
 
+# Do not boost posts that contain media (images, GIFs, video, audio)
+# without alt text (default: true)
+ignore_no_alt_txt: true
+
 # Define subscribed instances and
 # their individual limit (top n trending posts)
 # which is again limited by the API to max 20
@@ -65,6 +69,7 @@ filtered_instances:
 ## Features
 
 - Boost trending posts from other Mastodon instances
+- Skip posts with media (images, GIFs, video, audio) that have no alt text (`ignore_no_alt_txt`, on by default)
 - Update bot profile with list of subscribed instances
 
 ---
