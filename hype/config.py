@@ -13,7 +13,7 @@ class BotAccount:
         self.access_token = access_token
 
     def __repr__(self) -> str:
-        return f"server: {self.server}, access_token: {self.access_token}"
+        return f"server: {self.server}, access_token: <redacted>"
 
 
 class Instance:
@@ -47,7 +47,7 @@ class Config:
 
         # only load auth info
         with open(auth, "r") as configfile:
-            config = yaml.load(configfile, Loader=yaml.Loader)
+            config = yaml.safe_load(configfile)
             logging.getLogger("Config").debug("Loading auth info")
             if (
                 config
@@ -60,11 +60,10 @@ class Config:
                     access_token=config["bot_account"]["access_token"],
                 )
             else:
-                logging.getLogger("Config").error(config)
                 raise ConfigException("Bot account config is incomplete or missing.")
 
         with open(conf, "r") as configfile:
-            config = yaml.load(configfile, Loader=yaml.Loader)
+            config = yaml.safe_load(configfile)
             logging.getLogger("Config").debug("Loading settings")
             if config:
                 self.interval = (
