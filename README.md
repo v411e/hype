@@ -10,20 +10,27 @@ For smaller instances the local timeline is rather empty. This is why trends sim
 
 ## Installation
 
-Deploy with docker-compose
+Clone this repository and deploy with docker-compose. The image is built from source:
 
 ```yaml
-version: "3"
 services:
   hype:
-    image: valentinriess/hype:latest
+    build:
+      context: .
+    restart: unless-stopped
     volumes:
-      - ./config:/app/config
+      - ./config:/app/config:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
 ```
+
+The container runs as an unprivileged user (uid 1000), so the files in `./config` must be readable by that user.
 
 ## Configuration
 
-Create a `config.yaml` and a `auth.yaml` file in `./config/`. Enter the credentials of your bot-account into `auth.yaml`. You can define which servers to follow and how often to fetch new posts as well as how to automatically change your profile in config.yaml. See the examples below:
+Copy `config/auth.example.yaml` to `config/auth.yaml` and enter the credentials of your bot-account. `auth.yaml` is ignored by git and is never copied into the Docker image, so your access token stays on your machine. You can define which servers to follow and how often to fetch new posts as well as how to automatically change your profile in `config/config.yaml`. See the examples below:
 
 `auth.yaml`:
 
