@@ -44,14 +44,15 @@
      id="layer1">
     <text
        xml:space="preserve"
-       style="font-style:normal;font-weight:normal;font-size:10.5833px;line-height:1.25;font-family:sans-serif;fill:#000000;fill-opacity:1;stroke:none;stroke-width:0.264583"
-       x="521.50446"
+       style="font-style:normal;font-weight:normal;font-size:211.667px;line-height:1.25;font-family:C059;-inkscape-font-specification:'C059, Normal';fill:#dcb42c;fill-opacity:1;stroke:none"
+       x="484.15"
        y="306.1976"
-       id="text5546"><tspan
-         sodipodi:role="line"
-         id="tspan5544"
-         style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:211.667px;font-family:C059;-inkscape-font-specification:'C059, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;fill:#dcb42c;fill-opacity:1;stroke-width:0.264583"
-         x="521.50446"
-         y="306.1976">hype</tspan></text>
+       id="text5546">hype</text>
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-weight:normal;font-size:116px;line-height:1.25;font-family:C059;-inkscape-font-specification:'C059, Normal';fill:#dcb42c;fill-opacity:1;stroke:none"
+       x="951.35"
+       y="214.2"
+       id="text5547">2</text>
   </g>
 </svg>
