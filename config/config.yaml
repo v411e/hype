@@ -4,6 +4,12 @@ interval: 60
 # Text to add to the bot profile befor the list of subscribed servers
 profile_prefix: "I am boosting trending posts from:"
 
+# Profile images of the bot, relative to the config directory. They are
+# uploaded when the profile does not show them yet. Remove or comment out
+# a line to leave that image alone.
+avatar: avatar.png
+header: header.png
+
 # profile fields to fill in
 fields:
   code: https://github.com/v411e/hype

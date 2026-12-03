@@ -20,11 +20,17 @@ services:
     restart: unless-stopped
     volumes:
       - ./config:/app/config:ro
+      - hype-secrets:/app/secrets
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
+
+volumes:
+  hype-secrets:
 ```
+
+The `hype-secrets` volume keeps the bot's state between restarts: its app registrations on the subscribed instances and the record of which profile images it uploaded.
 
 The container runs as an unprivileged user (uid 1000), so the files in `./config` must be readable by that user.
 
@@ -49,6 +55,12 @@ interval: 60
 
 # Text to add to the bot profile befor the list of subscribed servers
 profile_prefix: "I am boosting trending posts from:"
+
+# Profile images of the bot, relative to the config directory. They are
+# uploaded when the profile does not show them yet. Remove or comment out
+# a line to leave that image alone.
+avatar: avatar.png
+header: header.png
 
 # profile fields to fill in
 fields:
@@ -86,5 +98,6 @@ filtered_instances:
 - Boost the latest posts of specific accounts (`subscribed_accounts`)
 - Skip posts with media (images, GIFs, video, audio) that have no alt text (`ignore_no_alt_txt`, on by default)
 - Update bot profile with list of subscribed instances
+- Set the bot's avatar and header image from files in the config directory (`avatar`, `header`)
 
 ---

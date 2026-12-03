@@ -1,5 +1,6 @@
 import logging
-from typing import List
+import os.path
+from typing import List, Optional
 
 import yaml
 
@@ -61,6 +62,9 @@ class Config:
     filtered_instances: List = []
     profile_prefix: str = ""
     fields: dict = {}
+    # Paths of the profile images, None leaves the profile untouched
+    avatar: Optional[str] = None
+    header: Optional[str] = None
     # Skip posts that have media (image, video, audio) without alt text
     ignore_no_alt_txt: bool = True
 
@@ -69,6 +73,7 @@ class Config:
         auth = "/app/config/auth.yaml"
         # settings file containing subscriptions
         conf = "/app/config/config.yaml"
+        config_dir = os.path.dirname(conf)
 
         # only load auth info
         with open(auth, "r") as configfile:
@@ -123,6 +128,13 @@ class Config:
                     if config.get("subscribed_instances")
                     else []
                 )
+
+                # Image paths are relative to the config directory
+                for key in ("avatar", "header"):
+                    if config.get(key):
+                        setattr(
+                            self, key, os.path.join(config_dir, str(config[key]))
+                        )
 
                 # Either a list of handles or a mapping of handle -> {limit: n}
                 accounts = config.get("subscribed_accounts") or []

@@ -5,7 +5,12 @@ services:
     restart: unless-stopped
     volumes:
       - ./config:/app/config:ro
+      # Keeps app registrations and uploaded-image state between restarts
+      - hype-secrets:/app/secrets
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
+
+volumes:
+  hype-secrets:
