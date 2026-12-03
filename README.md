@@ -87,6 +87,20 @@ subscribed_accounts:
   "user@example.social":
     limit: 5
 
+# Post the top ten trending tags once a day, top tag first.
+# time is in 24h format, timezone defaults to UTC. The tags come from the
+# subscribed instances unless you list instances here. exclude removes tags
+# you do not want to see in the post.
+trending_tags:
+  time: "23:55"
+  timezone: "Europe/London"
+  # instances:
+  #   - mastodon.social
+  # exclude:
+  #   - sometag
+  # title: "Today's top ten tag trends:"
+  # footer: "#TrendingTags 📈"
+
 # Filter posts from specific instances
 filtered_instances:
   - example.com
@@ -96,6 +110,7 @@ filtered_instances:
 
 - Boost trending posts from other Mastodon instances
 - Boost the latest posts of specific accounts (`subscribed_accounts`)
+- Post the top ten trending tags once a day (`trending_tags`)
 - Skip posts with media (images, GIFs, video, audio) that have no alt text (`ignore_no_alt_txt`, on by default)
 - Update bot profile with list of subscribed instances
 - Set the bot's avatar and header image from files in the config directory (`avatar`, `header`)

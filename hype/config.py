@@ -3,6 +3,7 @@ import os.path
 from typing import List, Optional
 
 import yaml
+from zoneinfo import ZoneInfo
 
 
 class BotAccount:
@@ -53,12 +54,52 @@ class Account:
         return f"@{self.handle} (latest {self.limit})"
 
 
+class TrendingTags:
+    hour: int
+    minute: int
+    timezone: ZoneInfo
+    instances: List
+    exclude: List
+    title: str
+    footer: str
+
+    def __init__(self, props: dict) -> None:
+        try:
+            # YAML reads an unquoted 23:55 as a number, so accept that as well
+            at = props.get("time")
+            if isinstance(at, int):
+                at = f"{at // 60}:{at % 60:02d}"
+            hour, minute = str(at).strip().split(":")
+            self.hour, self.minute = int(hour), int(minute)
+            if not (0 <= self.hour <= 23 and 0 <= self.minute <= 59):
+                raise ValueError(at)
+        except (ValueError, AttributeError):
+            raise ConfigException(
+                f"trending_tags: time '{props.get('time')}' must look like \"23:55\""
+            )
+        try:
+            self.timezone = ZoneInfo(str(props.get("timezone") or "UTC"))
+        except Exception:
+            raise ConfigException(
+                f"trending_tags: unknown timezone '{props.get('timezone')}'"
+            )
+        self.instances = [str(name) for name in props.get("instances") or []]
+        self.exclude = [str(tag) for tag in props.get("exclude") or []]
+        self.title = str(props.get("title", "Today's top ten tag trends:"))
+        self.footer = str(props.get("footer", "#TrendingTags 📈"))
+
+    def __repr__(self) -> str:
+        return f"daily at {self.hour:02d}:{self.minute:02d} ({self.timezone.key})"
+
+
 class Config:
     bot_account: BotAccount
     interval: int = 60  # minutes
     log_level: str = "INFO"
     subscribed_instances: List = []
     subscribed_accounts: List = []
+    # Daily post of the trending tags, None disables it
+    trending_tags: Optional[TrendingTags] = None
     filtered_instances: List = []
     profile_prefix: str = ""
     fields: dict = {}
@@ -128,6 +169,9 @@ class Config:
                     if config.get("subscribed_instances")
                     else []
                 )
+
+                if isinstance(config.get("trending_tags"), dict):
+                    self.trending_tags = TrendingTags(config["trending_tags"])
 
                 # Image paths are relative to the config directory
                 for key in ("avatar", "header"):
