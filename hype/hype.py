@@ -1,3 +1,5 @@
+import hashlib
+import json
 import logging
 import os.path
 import time
@@ -9,6 +11,8 @@ from .config import Config
 
 # Mastodon's default limit for the profile bio
 DEFAULT_MAX_NOTE_LENGTH = 500
+# Remembers which avatar and header were uploaded last
+IMAGE_STATE_PATH = "secrets/profile_images.json"
 
 
 class Hype:
@@ -44,13 +48,70 @@ class Hype:
             )
         except Exception as e:
             self.log.error(f"Could not update bot profile - {e}")
-            return
-        if note and not account.get("note"):
-            self.log.warning(
-                "Profile was updated but the server returned an empty bio"
-            )
         else:
-            self.log.info(f"Bot profile updated ({len(note)} characters in bio)")
+            if note and not account.get("note"):
+                self.log.warning(
+                    "Profile was updated but the server returned an empty bio"
+                )
+            else:
+                self.log.info(
+                    f"Bot profile updated ({len(note)} characters in bio)"
+                )
+        self.update_profile_images()
+
+    def update_profile_images(self):
+        """Upload the configured avatar and header if the profile differs.
+
+        The server re-encodes uploaded images, so they cannot be compared
+        with the local files directly. Instead the checksum of every
+        uploaded file is remembered together with the image URL the server
+        returned for it. An image is uploaded again when the local file
+        changed or when the profile shows a different image.
+        """
+        images = {"avatar": self.config.avatar, "header": self.config.header}
+        if not any(images.values()):
+            return
+        try:
+            state = self.load_image_state()
+            account = self.client.account_verify_credentials()
+            for kind, path in images.items():
+                if not path:
+                    continue
+                if not os.path.isfile(path):
+                    self.log.warning(f"Profile {kind}: file {path} not found")
+                    continue
+                with open(path, "rb") as image_file:
+                    checksum = hashlib.sha256(image_file.read()).hexdigest()
+                known = state.get(kind) or {}
+                if (
+                    known.get("sha256") == checksum
+                    and known.get("url") == account.get(kind)
+                ):
+                    self.log.info(f"Profile {kind} is up to date")
+                    continue
+                self.log.info(f"Profile {kind} does not match {path}, uploading")
+                account = self.client.account_update_credentials(**{kind: path})
+                state[kind] = {"sha256": checksum, "url": account.get(kind)}
+                self.save_image_state(state)
+        except Exception as e:
+            self.log.error(f"Could not update profile images - {e}")
+
+    def load_image_state(self) -> dict:
+        try:
+            with open(IMAGE_STATE_PATH, "r") as state_file:
+                state = json.load(state_file)
+                return state if isinstance(state, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def save_image_state(self, state: dict):
+        try:
+            os.makedirs(os.path.dirname(IMAGE_STATE_PATH), exist_ok=True)
+            with open(IMAGE_STATE_PATH, "w") as state_file:
+                json.dump(state, state_file)
+        except OSError as e:
+            # Without the state file the image is simply uploaded again next start
+            self.log.warning(f"Could not remember uploaded profile images - {e}")
 
     def max_note_length(self) -> int:
         # Servers reject a bio that is longer than their configured limit
