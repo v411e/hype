@@ -35,6 +35,20 @@ subscribed_instances:
 #   "user@example.social":
 #     limit: 5
 
+# Post the top ten trending tags once a day, top tag first.
+# time is in 24h format, timezone defaults to UTC. The tags come from the
+# subscribed instances unless you list instances here. exclude removes tags
+# you do not want to see in the post.
+# trending_tags:
+#   time: "23:55"
+#   timezone: "Europe/London"
+#   # instances:
+#   #   - mastodon.social
+#   # exclude:
+#   #   - sometag
+#   # title: "Today's top ten tag trends:"
+#   # footer: "#TrendingTags 📈"
+
 # Posts originating from filtered instances will never be reposted.
 # The filter checks for the instance of the original posting account, not the
 # server that marked it as a popular post.
